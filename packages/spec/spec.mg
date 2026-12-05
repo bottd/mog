@@ -1,17 +1,17 @@
 ``attr:
 title "Mog Syntax Specification"
 authors "Drake Bott"
-version "0.2.0"
+version "0.3.0"
 ``
 
 # Mog Syntax Specification
 
 ## Introduction
 
-Mog is a markup language designed for rich, interconnected documents:
-knowledge bases, wikis, and agentic workflows. Drawing from Markdown,
-Org, and Neorg, the syntax uses two-character delimiters, explicit
-nesting, and KDL attributes.
+Mog is a markup language for structured, interconnected documents. Its
+syntax draws on Markdown, Org, and Neorg. It features two-character
+delimiters and explicit containment rules. Markers and delimiters can
+carry attributes, which hold data written in KDL v2.
 
 This document specifies the structure and rules for markup in a Mog
 document. How a parsed document is resolved, rendered, or otherwise
@@ -19,26 +19,26 @@ processed is outside its scope.
 
 ## Table of Contents
 
-#| 1   || [[#: 1 Document Structure]]((Document Structure))                   ||
--| 1.1 || [[#: 1.1 Text Encoding]]((Text Encoding))                           ||
--| 1.2 || [[#: 1.2 Whitespace and Blank Lines]]((Whitespace and Blank Lines)) ||
--| 1.3 || [[#: 1.3 Paragraphs]]((Paragraphs))                                 ||
-#| 2   || [[#: 2 Structural Markers]]((Structural Markers))                   ||
--| 2.1 || [[#: 2.1 Depth]]((Depth))                                           ||
-#| 3   || [[#: 3 Semantic Delimiters]]((Semantic Delimiters))                 ||
--| 3.1 || [[#: 3.1 Verbatim]]((Verbatim))                                     ||
--| 3.2 || [[#: 3.2 Tables]]((Tables))                                         ||
--| 3.3 || [[#: 3.3 Links]]((Links))                                           ||
--| 3.4 || [[#: 3.4 Annotations]]((Annotations))                               ||
-#| 4   || [[#: 4 Boundaries]]((Boundaries))                                   ||
--| 4.1 || [[#: 4.1 Blocks]]((Blocks))                                         ||
--| 4.2 || [[#: 4.2 Free]]((Free))                                             ||
--| 4.3 || [[#: 4.3 Trimming]]((Trimming))                                     ||
--| 4.4 || [[#: 4.4 Escapes]]((Escapes))                                       ||
-#| 5   || [[#: 5 Attributes]]((Attributes))                                   ||
--| 5.1 || [[#: 5.1 Inline Attributes]]((Inline Attributes))                   ||
--| 5.2 || [[#: 5.2 Verbatim Attributes]]((Verbatim Attributes))               ||
--| 5.3 || [[#: 5.3 Duplicate Attributes]]((Duplicate Attributes))             ||
+#| 1   || [[#: 1 Document Structure]]           ||
+-| 1.1 || [[#: 1.1 Text Encoding]]              ||
+-| 1.2 || [[#: 1.2 Whitespace and Blank Lines]] ||
+-| 1.3 || [[#: 1.3 Paragraphs]]                 ||
+#| 2   || [[#: 2 Structural Markers]]           ||
+-| 2.1 || [[#: 2.1 Depth]]                      ||
+#| 3   || [[#: 3 Semantic Delimiters]]          ||
+-| 3.1 || [[#: 3.1 Verbatim]]                   ||
+-| 3.2 || [[#: 3.2 Tables]]                     ||
+-| 3.3 || [[#: 3.3 Links]]                      ||
+-| 3.4 || [[#: 3.4 Annotations]]                ||
+#| 4   || [[#: 4 Boundaries]]                   ||
+-| 4.1 || [[#: 4.1 Blocks]]                     ||
+-| 4.2 || [[#: 4.2 Free]]                       ||
+-| 4.3 || [[#: 4.3 Trimming]]                   ||
+-| 4.4 || [[#: 4.4 Escapes]]                    ||
+#| 5   || [[#: 5 Attributes]]                   ||
+-| 5.1 || [[#: 5.1 Inline Attributes]]          ||
+-| 5.2 || [[#: 5.2 Verbatim Attributes]]        ||
+-| 5.3 || [[#: 5.3 Duplicate Attributes]]       ||
 
 ## 1 Document Structure
 
@@ -95,8 +95,8 @@ syntax ([[#: 4.1 Blocks]]((4.1))).
 
 Semantic delimiters mark or group text to give it meaning, style, or
 structure. All delimiters open and close with two characters.
-Delimiters of different kinds can nest, but a delimiter cannot nest
-within itself.
+Delimiters may nest within one another, subject to containment
+([[#: 4 Boundaries]]((4))).
 
 #| Delimiter      || Node            || Semantic Meaning    ||
 -| ``**``         || strong          || Bold                ||
@@ -124,9 +124,10 @@ it.
 
 Text between verbatim delimiters is preserved literally. A backslash
 escape applies only to verbatim delimiters; all other text, including
-backslashes, is preserved. When verbatim content ends with a backslash,
-place whitespace before the closing delimiter; it is trimmed
-([[#: 4.3 Trimming]]((4.3))).
+backslashes, is preserved. The opening delimiter includes its attribute
+chain ([[#: 5.1 Inline Attributes]]((5.1))). When verbatim content
+ends with a backslash, place whitespace before the closing delimiter;
+it is trimmed ([[#: 4.3 Trimming]]((4.3))).
 
 To specify a syntax, a language attribute
 ([[#: 5.1 Inline Attributes]]((5.1))) may be attached to the opening
@@ -164,9 +165,12 @@ def greet(name):
 ### 3.2 Tables
 
 Tables are constructed using table header ``#|`` and table row ``-|``
-delimiters. Within a row, cells are delimited using table cell ``||``.
-Each cell may include semantic delimiters. A table is terminated by a
-blank line ([[#: 1.2 Whitespace and Blank Lines]]((1.2))).
+delimiters. Within a row, the table cell ``||`` delimiter closes a
+cell and opens the next. A row is closed by the end of the line, or by
+a table header ``#|`` or table row ``-|`` delimiter. The last ``||`` in
+a row closes its cell without opening another. Each cell may include
+semantic delimiters. A table is terminated by the first line that does
+not open a table row.
 
 ``mog:
 #| Name       || Type      || Color    ||
@@ -238,8 +242,8 @@ declare the target's namespace:
 
 ### 3.4 Annotations
 
-Annotations are alias ``(( ))`` and note ``{{ }}`` nodes. An alias
-carries an alternate name or creates a named anchor point. A note is
+Annotations are alias ``(( ))`` and note ``{{ }}`` nodes. Aliases
+label alternate names or create named anchor points. A note is
 for any attached context such as footnotes and comments.
 
 Annotations are commonly attached to links:
@@ -280,7 +284,8 @@ and a generous amount of olive oil.
 ``
 
 An alias annotation may be used to name an anchor point for a following
-note to target:
+note to target. If a standalone alias has the same name as a note's
+alias, the note targets it and registers no anchor of its own:
 
 ``mog:
 A good marinara starts with ((San Marzano tomato)) and a generous
@@ -294,8 +299,8 @@ amount of olive oil.
 ### 4.1 Blocks
 
 A marker or delimiter on an otherwise blank line opens a block. A block
-is terminated by the same marker or delimiter with no attributes
-([[#: 5 Attributes]]((5))) on an otherwise blank line.
+is terminated by a marker of the same depth, or by the delimiter's
+closing form, on an otherwise blank line.
 
 ``mog:
 **
@@ -326,15 +331,13 @@ span.
 =
  A free block
 
- can group content across lines
+ can ::group content:: across lines
 =
-
-The sauce needs ::San Marzano::((a plum tomato)).
 ``
 
 ### 4.3 Trimming
 
-Whitespace is not used to structure Mog syntax. Leading and trailing
+Indentation is not used to structure Mog syntax. Leading and trailing
 whitespace is trimmed when parsing a document. The following headings
 parse identically:
 
@@ -380,7 +383,7 @@ inline or as a block. Inline attributes are terminated with a colon.
 ### 5.1 Inline Attributes
 
 Inline attributes are KDL Nodes, separated and terminated by a colon
-``:``. Each attribute may have a tag, name, and value. In a KDL
+``\:``. Each attribute may have a tag, name, and value. In a KDL
 Document, ``key=value`` represents a node property. For Mog's inline
 attributes an equals ``=`` instead names the node. This allows inline
 and verbatim attributes ([[#: 5.2 Verbatim Attributes]]((5.2))) to
@@ -396,14 +399,20 @@ interoperate.
 -
 ``
 
-Both of these shirt notes carry a size attribute of the same format. If
+Both of these list items carry a size attribute of the same format. If
 the first T-Shirt was converted into a block using ``size medium`` to
 store size, the representation of data is the same.
+
+KDL does not allow ``#`` or ``/`` in a bare name. An inline attribute
+name containing either is read as a quoted KDL string: the attribute in
+``[[#: 3.3 Links]]`` is the node ``"#"``.
 
 Additional attributes may be added as a chain beginning from the
 terminating colon of the prior attribute. Attribute chains must stay on
 the same line as their parent. A newline or whitespace character marks
-the beginning of text content.
+the beginning of text content. URL schemes are not attributes. In a
+link ([[#: 3.3 Links]]((3.3))), a colon followed by ``//`` is part of
+the address, so ``[[https://kdl.dev]]`` has no attributes.
 
 ``mog:
 -info: Item with "info" attribute
@@ -420,6 +429,23 @@ value:
 ## Equivalent Attributes
 -(season)fall:(season)winter:size=medium:size=small: Knit Beanie
 ``
+
+A colon directly following any marker or delimiter with no attribute
+before it is a dangling attribute: it is consumed by the parser and
+carries no data. Escape it to keep the colon as text. This includes
+verbatim ([[#: 3.1 Verbatim]]((3.1))): a colon directly following the
+opening delimiter is part of that delimiter, and must be escaped for
+the content to begin with a colon.
+
+``mog:
+-: Item with dangling attribute
+-\: Item with colon
+``
+
+Inline attributes may also attach to a closing marker or delimiter.
+They belong to the same node as the opener's attributes and are stored
+with them in document order
+([[#: 5.3 Duplicate Attributes]]((5.3))).
 
 ### 5.2 Verbatim Attributes
 
